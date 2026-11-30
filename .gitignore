@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+# Real documents and the live database never go in the repo
+data/
+uploads/
+*.db
+spike/out/
+.DS_Store

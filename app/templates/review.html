@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Review - Sub Tracker{% endblock %}
+{% macro field(i, name, label, value, type="text") -%}
+  {% set key = "r%d.%s" % (i, name) %}
+  <div class="{{ 'flag' if key in r.flags }}">
+    <label for="{{ key }}">{{ label }}</label>
+    <input type="{{ type }}" id="{{ key }}" name="{{ key }}" value="{{ value if value is not none else '' }}">
+    {% if key in r.flags %}<div class="flag-note">{{ r.flags[key] }}</div>{% endif %}
+  </div>
+{%- endmacro %}
+{% macro select(i, name, label, options, value) -%}
+  {% set key = "r%d.%s" % (i, name) %}
+  <div class="{{ 'flag' if key in r.flags }}">
+    <label for="{{ key }}">{{ label }}</label>
+    <select id="{{ key }}" name="{{ key }}">
+      <option value=""></option>
+      {% for v, text in options %}<option value="{{ v }}" {{ 'selected' if v == value }}>{{ text }}</option>{% endfor %}
+    </select>
+    {% if key in r.flags %}<div class="flag-note">{{ r.flags[key] }}</div>{% endif %}
+  </div>
+{%- endmacro %}
+{% block body %}
+<h2>Check before saving: {{ p.original_name }}</h2>
+<p class="muted">Read as <strong>{{ type_label }}</strong>
+  in {{ "%.1f" % p.seconds }} seconds. Nothing is saved until you click Save.
+  Highlighted fields could not be read; fill them in from the document or leave them blank.</p>
+
+<div style="display:flex; gap:24px; align-items:flex-start">
+<form method="post" action="{{ url_for('main.confirm', token=token) }}" style="flex: 0 0 440px">
+  <div class="{{ 'flag' if 'subcontractor_name' in r.flags }}">
+    <label for="subcontractor_name">Subcontractor</label>
+    <input type="text" id="subcontractor_name" name="subcontractor_name" list="subs" value="{{ r.subcontractor_name or '' }}">
+    <datalist id="subs">{% for n in names %}<option value="{{ n }}">{% endfor %}</datalist>
+    {% if r.matched %}<div class="muted">Matched to an existing subcontractor. Change it if that's wrong.</div>{% endif %}
+    {% if 'subcontractor_name' in r.flags %}<div class="flag-note">{{ r.flags['subcontractor_name'] }}</div>{% endif %}
+  </div>
+
+  {% for rec in r.records %}{% set i = loop.index0 %}
+  <fieldset style="margin-top:16px">
+    {% if r.doc_type == 'insurance_certificate' %}
+      <legend>Policy {{ loop.index }} of {{ r.records | length }}</legend>
+      {{ select(i, 'record_type', 'Policy type', policy_types.items(), rec.record_type) }}
+      {{ field(i, 'carrier', 'Insurance carrier', rec.carrier) }}
+      {{ field(i, 'number', 'Policy number', rec.number) }}
+      {{ field(i, 'coverage_amounts', 'Coverage amounts in dollars (separate with ;)', rec.coverage_amounts | amounts) }}
+      {{ field(i, 'effective_date', 'Effective date', rec.effective_date, 'date') }}
+      {{ field(i, 'expiration_date', 'Expiration date', rec.expiration_date, 'date') }}
+    {% elif r.doc_type == 'w9' %}
+      <legend>W-9</legend>
+      <input type="hidden" name="r{{ i }}.record_type" value="w9">
+      {{ field(i, 'legal_name', 'Legal name (line 1)', rec.legal_name) }}
+      {{ field(i, 'business_name', 'Business name (line 2)', rec.business_name) }}
+      {{ select(i, 'tax_classification', 'Federal tax classification', w9_options, rec.tax_classification) }}
+      {{ field(i, 'tax_id', 'Tax ID', rec.tax_id) }}
+      {{ select(i, 'tax_id_type', 'Tax ID type', [('EIN', 'EIN'), ('SSN', 'SSN')], rec.tax_id_type) }}
+      {{ field(i, 'signature_date', 'Signature date', rec.signature_date, 'date') }}
+    {% else %}
+      <legend>{{ doc_labels[rec.record_type] }}</legend>
+      {{ select(i, 'record_type', 'Document type', [('business_license', 'Business license'), ('certificate_of_incorporation', 'Certificate of incorporation')], rec.record_type) }}
+      {{ field(i, 'issuing_authority', 'Issuing jurisdiction or entity', rec.issuing_authority) }}
+      {{ field(i, 'number', 'License or document number', rec.number) }}
+      {{ field(i, 'effective_date', 'Effective date', rec.effective_date, 'date') }}
+      {{ field(i, 'expiration_date', 'Expiration date (blank if none)', rec.expiration_date, 'date') }}
+    {% endif %}
+  </fieldset>
+  {% endfor %}
+  {% if r.flags.records %}<div class="msg error">{{ r.flags.records }}</div>{% endif %}
+
+  <div style="margin-top:18px; display:flex; gap:10px">
+    <button type="submit">Save</button>
+    <button type="submit" formaction="{{ url_for('main.cancel', token=token) }}" formnovalidate>Cancel</button>
+  </div>
+</form>
+
+<div style="flex: 1 1 auto">
+  {% if p.path.suffix | lower == '.pdf' %}
+    <iframe src="{{ url_for('main.pending_file', token=token) }}" style="width:100%; height:900px; border:1px solid #ccc"></iframe>
+  {% else %}
+    <img src="{{ url_for('main.pending_file', token=token) }}" alt="Uploaded document" style="max-width:100%; border:1px solid #ccc">
+  {% endif %}
+</div>
+</div>
+{% endblock %}

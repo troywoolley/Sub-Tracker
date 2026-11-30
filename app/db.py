@@ -1,0 +1,102 @@
+"""SQLite storage (R7). One file, data/tracker.db, kept out of git.
+
+subcontractors  one row per subcontractor
+documents       one row per uploaded file, with its SHA-256 (E3) and stored path (R10)
+records         one row per policy, license, certificate, or W-9 read from a document.
+                Renewals add new rows; nothing is overwritten (N1).
+"""
+import json
+import sqlite3
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS subcontractors (
+    id    INTEGER PRIMARY KEY,
+    name  TEXT NOT NULL UNIQUE COLLATE NOCASE
+);
+CREATE TABLE IF NOT EXISTS documents (
+    id                INTEGER PRIMARY KEY,
+    subcontractor_id  INTEGER NOT NULL REFERENCES subcontractors(id),
+    doc_type          TEXT NOT NULL,
+    original_name     TEXT NOT NULL,
+    stored_name       TEXT NOT NULL,
+    sha256            TEXT NOT NULL UNIQUE,
+    uploaded_at       TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE TABLE IF NOT EXISTS records (
+    id                  INTEGER PRIMARY KEY,
+    document_id         INTEGER NOT NULL REFERENCES documents(id),
+    subcontractor_id    INTEGER NOT NULL REFERENCES subcontractors(id),
+    record_type         TEXT NOT NULL,
+    number              TEXT,
+    carrier             TEXT,
+    issuing_authority   TEXT,
+    coverage_amounts    TEXT,
+    effective_date      TEXT,
+    expiration_date     TEXT,
+    legal_name          TEXT,
+    business_name       TEXT,
+    tax_classification  TEXT,
+    tax_id              TEXT,
+    tax_id_type         TEXT,
+    signature_date      TEXT
+);
+"""
+
+RECORD_FIELDS = ["record_type", "number", "carrier", "issuing_authority", "coverage_amounts",
+                 "effective_date", "expiration_date", "legal_name", "business_name",
+                 "tax_classification", "tax_id", "tax_id_type", "signature_date"]
+
+
+def connect(path):
+    con = sqlite3.connect(path)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA foreign_keys = ON")
+    con.executescript(SCHEMA)
+    return con
+
+
+def find_document_by_hash(con, sha):
+    return con.execute("SELECT * FROM documents WHERE sha256 = ?", (sha,)).fetchone()
+
+
+def subcontractor_names(con):
+    return [r["name"] for r in con.execute("SELECT name FROM subcontractors ORDER BY name")]
+
+
+def save_document(con, sub_name, doc_type, original_name, stored_name, sha, records):
+    """Write one confirmed upload in a single transaction. Returns the document id."""
+    with con:
+        con.execute("INSERT OR IGNORE INTO subcontractors(name) VALUES (?)", (sub_name,))
+        sub_id = con.execute("SELECT id FROM subcontractors WHERE name = ?", (sub_name,)).fetchone()["id"]
+        cur = con.execute(
+            "INSERT INTO documents(subcontractor_id, doc_type, original_name, stored_name, sha256) "
+            "VALUES (?, ?, ?, ?, ?)", (sub_id, doc_type, original_name, stored_name, sha))
+        doc_id = cur.lastrowid
+        for rec in records:
+            row = {f: rec.get(f) for f in RECORD_FIELDS}
+            if row["coverage_amounts"] is not None:
+                row["coverage_amounts"] = json.dumps(row["coverage_amounts"])
+            con.execute(
+                f"INSERT INTO records(document_id, subcontractor_id, {', '.join(RECORD_FIELDS)}) "
+                f"VALUES (?, ?, {', '.join('?' for _ in RECORD_FIELDS)})",
+                (doc_id, sub_id, *[row[f] for f in RECORD_FIELDS]))
+    return doc_id
+
+
+def all_records(con):
+    rows = con.execute("""
+        SELECT r.*, s.name AS subcontractor, d.original_name, d.uploaded_at, d.doc_type
+        FROM records r
+        JOIN subcontractors s ON s.id = r.subcontractor_id
+        JOIN documents d ON d.id = r.document_id
+        ORDER BY s.name, r.record_type, r.expiration_date, r.id""").fetchall()
+    out = []
+    for r in rows:
+        d = dict(r)
+        d["coverage_amounts"] = json.loads(d["coverage_amounts"]) if d["coverage_amounts"] else []
+        out.append(d)
+    return out
+
+
+def get_document(con, doc_id):
+    return con.execute("SELECT * FROM documents WHERE id = ?", (doc_id,)).fetchone()

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block body %}
+<h2>Upload a document</h2>
+<form method="post" action="{{ url_for('main.upload') }}" enctype="multipart/form-data">
+  <input type="file" name="file" accept="{{ allowed }}" required>
+  <button type="submit">Upload and read</button>
+  <span class="muted">PDF, JPG, PNG, or HEIC. Reading takes up to about 20 seconds.</span>
+</form>
+
+<h2>Coverage by subcontractor</h2>
+{% if grid %}
+<table>
+  <tr><th>Subcontractor</th>{% for req in requirements %}<th>{{ req }}</th>{% endfor %}</tr>
+  {% for sub, reqs in grid.items() %}
+  <tr><td>{{ sub }}</td>{% for req in requirements %}<td class="{{ reqs[req] }}">{{ reqs[req] }}</td>{% endfor %}</tr>
+  {% endfor %}
+</table>
+{% else %}
+<p class="muted">No documents yet.</p>
+{% endif %}
+
+<h2>All documentation <a href="{{ url_for('main.export') }}" style="font-size:14px; font-weight:normal; margin-left:12px">Export summary (CSV)</a></h2>
+{% if rows %}
+<table>
+  <tr><th>Subcontractor</th><th>Status</th><th>Item</th><th>Number</th><th>Carrier or issuer</th><th>Coverage</th>
+      <th>Effective</th><th>Expires</th><th>Reminder</th><th>Source</th></tr>
+  {% for row in rows %}
+  {% set r = row.record %}
+  <tr>
+    <td>{{ row.subcontractor }}</td>
+    <td class="{{ row.status | replace(' ', '-') }}">{{ row.status }}</td>
+    <td>{{ row.item }}</td>
+    {% if r %}
+    <td>{% if r.record_type == 'w9' %}{{ r.tax_id_type or '' }} {% if r.tax_id %}ending {{ r.tax_id[-4:] }}{% endif %}{% else %}{{ r.number or '' }}{% endif %}</td>
+    <td>{% if r.record_type == 'w9' %}{{ r.tax_classification or '' }}{% else %}{{ r.carrier or r.issuing_authority or '' }}{% endif %}</td>
+    <td>{% for a in r.coverage_amounts %}${{ "{:,}".format(a) }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+    <td>{{ r.effective_date or r.signature_date or '' }}</td>
+    <td>{{ r.expiration_date or '' }}</td>
+    <td>{% if row.calendar_link %}<a href="{{ row.calendar_link }}" target="_blank" rel="noopener">Add {{ row.reminder_date }} to Google Calendar</a>{% endif %}</td>
+    <td><a href="{{ url_for('main.source', doc_id=r.document_id) }}" target="_blank">{{ r.original_name }}</a></td>
+    {% else %}
+    <td colspan="7" class="muted">{{ row.note }}</td>
+    {% endif %}
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% endblock %}

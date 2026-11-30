@@ -1,0 +1,376 @@
+[
+  {
+    "file": "01_woolley_plumbing_coi.pdf",
+    "kind": "clean",
+    "doc_type": "insurance_certificate",
+    "subcontractor_name": "Woolley Plumbing LLC",
+    "policies": [
+      {
+        "policy_type": "general_liability",
+        "carrier": "Cumberland Mutual Casualty Co.",
+        "policy_number": "GL-1234",
+        "coverage_amounts": [
+          1000000,
+          2000000
+        ],
+        "effective_date": "2026-03-01",
+        "expiration_date": "2027-03-01"
+      },
+      {
+        "policy_type": "workers_comp",
+        "carrier": "Tri-State Workers Indemnity Co.",
+        "policy_number": "WC-5678",
+        "coverage_amounts": [
+          500000
+        ],
+        "effective_date": "2026-01-15",
+        "expiration_date": "2027-01-15"
+      }
+    ]
+  },
+  {
+    "file": "02_woolley_plumbing_w9.pdf",
+    "kind": "clean",
+    "doc_type": "w9",
+    "legal_name": "Woolley Plumbing LLC",
+    "business_name": null,
+    "tax_classification": "LLC - partnership",
+    "tax_id": "07-4418230",
+    "tax_id_type": "EIN",
+    "signature_date": "2026-02-18"
+  },
+  {
+    "file": "03_woolley_plumbing_license.pdf",
+    "kind": "clean",
+    "doc_type": "business_license",
+    "subcontractor_name": "Woolley Plumbing LLC",
+    "issuing_authority": "Metropolitan Government of Nashville and Davidson County",
+    "document_type": "business_license",
+    "document_number": "BTL-2026-018342",
+    "effective_date": "2026-01-02",
+    "expiration_date": "2026-12-31"
+  },
+  {
+    "file": "04_redbud_electric_coi.pdf",
+    "kind": "clean",
+    "doc_type": "insurance_certificate",
+    "subcontractor_name": "Redbud Electric Inc",
+    "policies": [
+      {
+        "policy_type": "general_liability",
+        "carrier": "Cumberland Mutual Casualty Co.",
+        "policy_number": "CGL-4471902",
+        "coverage_amounts": [
+          1000000,
+          2000000
+        ],
+        "effective_date": "2026-05-01",
+        "expiration_date": "2027-05-01"
+      },
+      {
+        "policy_type": "workers_comp",
+        "carrier": "Tri-State Workers Indemnity Co.",
+        "policy_number": "WC-88123-26",
+        "coverage_amounts": [
+          500000
+        ],
+        "effective_date": "2026-05-01",
+        "expiration_date": "2027-05-01"
+      }
+    ]
+  },
+  {
+    "file": "05_redbud_electric_w9_photo.jpg",
+    "kind": "photo",
+    "doc_type": "w9",
+    "legal_name": "Redbud Electric Inc",
+    "business_name": null,
+    "tax_classification": "S corporation",
+    "tax_id": "17-2093381",
+    "tax_id_type": "EIN",
+    "signature_date": "2026-04-22"
+  },
+  {
+    "file": "06_redbud_electric_incorporation.pdf",
+    "kind": "clean",
+    "doc_type": "certificate_of_incorporation",
+    "subcontractor_name": "Redbud Electric Inc",
+    "issuing_authority": "State of Tennessee",
+    "document_type": "certificate_of_incorporation",
+    "document_number": "001284733",
+    "effective_date": "2019-08-14",
+    "expiration_date": null
+  },
+  {
+    "file": "07_stone_hollow_coi_gl_wc_auto.pdf",
+    "kind": "clean",
+    "doc_type": "insurance_certificate",
+    "subcontractor_name": "Stone Hollow Masonry Inc",
+    "policies": [
+      {
+        "policy_type": "general_liability",
+        "carrier": "Highland Plains Insurance Co.",
+        "policy_number": "HPG-2209-551",
+        "coverage_amounts": [
+          2000000,
+          4000000
+        ],
+        "effective_date": "2026-06-30",
+        "expiration_date": "2027-06-30"
+      },
+      {
+        "policy_type": "workers_comp",
+        "carrier": "Volunteer State Comp Fund",
+        "policy_number": "VSC-104387",
+        "coverage_amounts": [
+          1000000
+        ],
+        "effective_date": "2026-09-01",
+        "expiration_date": "2027-09-01"
+      },
+      {
+        "policy_type": "auto",
+        "carrier": "Highland Plains Insurance Co.",
+        "policy_number": "HPA-7781-020",
+        "coverage_amounts": [
+          1000000
+        ],
+        "effective_date": "2026-06-30",
+        "expiration_date": "2027-06-30"
+      }
+    ]
+  },
+  {
+    "file": "08_stone_hollow_w9.pdf",
+    "kind": "clean",
+    "doc_type": "w9",
+    "legal_name": "Stone Hollow Masonry Inc",
+    "business_name": null,
+    "tax_classification": "C corporation",
+    "tax_id": "28-6610457",
+    "tax_id_type": "EIN",
+    "signature_date": "2026-07-09"
+  },
+  {
+    "file": "09_stone_hollow_incorporation_scan.png",
+    "kind": "scan",
+    "doc_type": "certificate_of_incorporation",
+    "subcontractor_name": "Stone Hollow Masonry Inc",
+    "issuing_authority": "State of Tennessee",
+    "document_type": "certificate_of_incorporation",
+    "document_number": "000938112",
+    "effective_date": "2015-03-03",
+    "expiration_date": null
+  },
+  {
+    "file": "10_bluebird_drywall_coi_gl_only.pdf",
+    "kind": "clean",
+    "doc_type": "insurance_certificate",
+    "subcontractor_name": "Bluebird Drywall LLC",
+    "policies": [
+      {
+        "policy_type": "general_liability",
+        "carrier": "Brentwood Specialty Insurance Co.",
+        "policy_number": "BSI-GL-60231",
+        "coverage_amounts": [
+          1000000,
+          2000000
+        ],
+        "effective_date": "2026-08-15",
+        "expiration_date": "2027-08-15"
+      }
+    ]
+  },
+  {
+    "file": "11_bluebird_drywall_license_photo.jpg",
+    "kind": "photo",
+    "doc_type": "business_license",
+    "subcontractor_name": "Bluebird Drywall LLC",
+    "issuing_authority": "City of Franklin",
+    "document_type": "business_license",
+    "document_number": "BL-24-07719",
+    "effective_date": "2026-07-01",
+    "expiration_date": "2027-06-30"
+  },
+  {
+    "file": "12_bluebird_drywall_w9.pdf",
+    "kind": "clean",
+    "doc_type": "w9",
+    "legal_name": "Marcus Bell",
+    "business_name": "Bluebird Drywall LLC",
+    "tax_classification": "Individual/sole proprietor or single-member LLC",
+    "tax_id": "49-3307126",
+    "tax_id_type": "EIN",
+    "signature_date": "2026-08-10"
+  },
+  {
+    "file": "13_cedar_ridge_coi_2025_expired.pdf",
+    "kind": "clean",
+    "doc_type": "insurance_certificate",
+    "subcontractor_name": "Cedar Ridge Roofing LLC",
+    "policies": [
+      {
+        "policy_type": "general_liability",
+        "carrier": "Middle Tennessee Builders Mutual",
+        "policy_number": "MTB-GL-25-118",
+        "coverage_amounts": [
+          1000000,
+          2000000
+        ],
+        "effective_date": "2025-06-30",
+        "expiration_date": "2026-06-30"
+      },
+      {
+        "policy_type": "workers_comp",
+        "carrier": "Tri-State Workers Indemnity Co.",
+        "policy_number": "WCB-55102",
+        "coverage_amounts": [
+          500000
+        ],
+        "effective_date": "2025-06-30",
+        "expiration_date": "2026-06-30"
+      }
+    ]
+  },
+  {
+    "file": "14_cedar_ridge_coi_2026_renewal_scan.jpg",
+    "kind": "scan",
+    "doc_type": "insurance_certificate",
+    "subcontractor_name": "Cedar Ridge Roofing LLC",
+    "policies": [
+      {
+        "policy_type": "general_liability",
+        "carrier": "Middle Tennessee Builders Mutual",
+        "policy_number": "MTB-GL-26-204",
+        "coverage_amounts": [
+          1000000,
+          2000000
+        ],
+        "effective_date": "2026-06-30",
+        "expiration_date": "2027-06-30"
+      },
+      {
+        "policy_type": "workers_comp",
+        "carrier": "Tri-State Workers Indemnity Co.",
+        "policy_number": "WCB-61877",
+        "coverage_amounts": [
+          500000
+        ],
+        "effective_date": "2026-06-30",
+        "expiration_date": "2027-06-30"
+      }
+    ]
+  },
+  {
+    "file": "15_delgado_painting_w9_ssn.pdf",
+    "kind": "clean",
+    "doc_type": "w9",
+    "legal_name": "Henry Delgado",
+    "business_name": "Delgado Painting",
+    "tax_classification": "Individual/sole proprietor or single-member LLC",
+    "tax_id": "000-48-2291",
+    "tax_id_type": "SSN",
+    "signature_date": "2026-09-03"
+  },
+  {
+    "file": "16_delgado_painting_license_scan.png",
+    "kind": "scan",
+    "doc_type": "business_license",
+    "subcontractor_name": "Henry Delgado dba Delgado Painting",
+    "issuing_authority": "City of Murfreesboro",
+    "document_type": "business_license",
+    "document_number": "MB-2026-3381",
+    "effective_date": "2026-03-15",
+    "expiration_date": "2027-03-14"
+  },
+  {
+    "file": "17_delgado_painting_coi_letter_photo.heic",
+    "kind": "photo",
+    "doc_type": "insurance_certificate",
+    "subcontractor_name": "Henry Delgado dba Delgado Painting",
+    "policies": [
+      {
+        "policy_type": "general_liability",
+        "carrier": "Stones River Casualty Co.",
+        "policy_number": "RIA-30418-GL",
+        "coverage_amounts": [
+          1000000,
+          2000000
+        ],
+        "effective_date": "2026-04-01",
+        "expiration_date": "2027-04-01"
+      },
+      {
+        "policy_type": "workers_comp",
+        "carrier": "Volunteer State Comp Fund",
+        "policy_number": "TNWC-0099812",
+        "coverage_amounts": [
+          500000
+        ],
+        "effective_date": "2026-04-01",
+        "expiration_date": "2027-04-01"
+      }
+    ]
+  },
+  {
+    "file": "18_pine_hill_coi_blacked_out_scan.jpg",
+    "kind": "scan",
+    "doc_type": "insurance_certificate",
+    "subcontractor_name": "Pine Hill HVAC Inc",
+    "policies": [
+      {
+        "policy_type": "general_liability",
+        "carrier": "Cumberland Mutual Casualty Co.",
+        "policy_number": "PHH-GL-77310",
+        "coverage_amounts": [
+          1000000,
+          2000000
+        ],
+        "effective_date": "2026-10-01",
+        "expiration_date": null
+      },
+      {
+        "policy_type": "workers_comp",
+        "carrier": "Volunteer State Comp Fund",
+        "policy_number": "PHH-WC-77311",
+        "coverage_amounts": [
+          1000000
+        ],
+        "effective_date": "2026-10-01",
+        "expiration_date": "2027-10-01"
+      }
+    ]
+  },
+  {
+    "file": "19_pine_hill_w9.pdf",
+    "kind": "clean",
+    "doc_type": "w9",
+    "legal_name": "Pine Hill HVAC Inc",
+    "business_name": null,
+    "tax_classification": "S corporation",
+    "tax_id": "69-1450093",
+    "tax_id_type": "EIN",
+    "signature_date": "2026-09-28"
+  },
+  {
+    "file": "20_pine_hill_incorporation.pdf",
+    "kind": "clean",
+    "doc_type": "certificate_of_incorporation",
+    "subcontractor_name": "Pine Hill HVAC Inc",
+    "issuing_authority": "State of Tennessee",
+    "document_type": "certificate_of_incorporation",
+    "document_number": "001502276",
+    "effective_date": "2021-11-02",
+    "expiration_date": null
+  },
+  {
+    "file": "21_restaurant_receipt_photo.jpg",
+    "kind": "photo",
+    "doc_type": "not_supported"
+  },
+  {
+    "file": "22_subcontractor_notes.docx",
+    "kind": "clean",
+    "doc_type": "unsupported_file_type"
+  }
+]

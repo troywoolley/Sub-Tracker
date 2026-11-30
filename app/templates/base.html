@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Sub Tracker{% endblock %}</title>
+<style>
+  body { font-family: -apple-system, Helvetica, Arial, sans-serif; margin: 0; color: #1d1d1f; background: #fafafa; }
+  header { background: #2b3a4a; color: #fff; padding: 12px 24px; }
+  header a { color: #fff; text-decoration: none; font-weight: 600; }
+  main { padding: 16px 24px; max-width: 1300px; }
+  h2 { margin-top: 28px; font-size: 18px; }
+  table { border-collapse: collapse; width: 100%; background: #fff; font-size: 14px; }
+  th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f0f0f0; }
+  .msg { padding: 10px 12px; margin: 10px 0; border-radius: 4px; }
+  .msg.error { background: #fde8e8; border: 1px solid #e0a0a0; }
+  .msg.info { background: #e8f4fd; border: 1px solid #a0c4e0; }
+  .current { color: #17692b; font-weight: 600; }
+  .expired, .missing { color: #b00020; font-weight: 600; }
+  .replaced { color: #777; }
+  .no-expiration-date { color: #a15c00; font-weight: 600; }
+  .flag input, .flag select { background: #fff6cc; border: 2px solid #e0a800; }
+  .flag-note { color: #8a6100; font-size: 12px; }
+  label { display: block; font-size: 12px; color: #555; margin-top: 8px; }
+  input[type=text], input[type=date], select { width: 100%; padding: 5px; font-size: 14px; box-sizing: border-box; }
+  button { padding: 7px 14px; font-size: 14px; cursor: pointer; }
+  .muted { color: #777; font-size: 13px; }
+</style>
+</head>
+<body>
+<header><a href="{{ url_for('main.index') }}">Subcontractor Insurance and License Tracker</a></header>
+<main>
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="msg {{ category }}">{{ message }}</div>
+  {% endfor %}
+  {% block body %}{% endblock %}
+</main>
+</body>
+</html>
