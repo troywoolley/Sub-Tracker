@@ -23,10 +23,17 @@ Demo video: (link to come)
 - The review screen shows what was read next to the document. Highlighted
   fields could not be read. Edit anything, then Save or Cancel. Nothing is
   saved until you click Save.
-- The home page shows each subcontractor's W-9, general liability, workers'
-  comp, and license or incorporation status, every record with a link to its
-  source document, and a Google Calendar link 45 days before each expiration.
-- "Export summary (CSV)" downloads the current, expired, and missing list.
+- General liability shows Each occurrence and General aggregate as their own
+  fields. Any other GL limits (med exp, products-completed ops, and so on) go in
+  Other limits with their labels.
+- The first tab, **Add a document and coverage**, has the upload and a grid of
+  each subcontractor's W-9, general liability, workers' comp, and license or
+  incorporation status, including what's missing.
+- The **All documentation** tab lists every document on file with a link to
+  its source and a Google Calendar link 45 days before each expiration. Click a
+  column heading to sort; type in the search box to show one subcontractor.
+- "Export summary (CSV)" on that tab downloads the current, expired, and
+  missing list.
 
 Your database and stored documents live in `data/`, which git ignores.
 

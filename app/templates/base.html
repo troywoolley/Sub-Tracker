@@ -6,8 +6,16 @@
 <title>{% block title %}Sub Tracker{% endblock %}</title>
 <style>
   body { font-family: -apple-system, Helvetica, Arial, sans-serif; margin: 0; color: #1d1d1f; background: #fafafa; }
-  header { background: #2b3a4a; color: #fff; padding: 12px 24px; }
-  header a { color: #fff; text-decoration: none; font-weight: 600; }
+  header { background: #2b3a4a; color: #fff; padding: 12px 24px 0; }
+  header .title { color: #fff; text-decoration: none; font-weight: 600; }
+  nav { display: flex; gap: 4px; margin-top: 10px; }
+  nav a { color: #dce3ea; text-decoration: none; padding: 8px 16px; border-radius: 4px 4px 0 0; font-size: 14px; }
+  nav a:hover { background: #3a4c5e; }
+  nav a.active { background: #fafafa; color: #1d1d1f; font-weight: 600; }
+  th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+  th.sortable:hover { background: #e4e4e4; }
+  th .arrow { color: #999; font-size: 11px; }
+  input[type=search] { padding: 6px; font-size: 14px; width: 280px; }
   main { padding: 16px 24px; max-width: 1300px; }
   h2 { margin-top: 28px; font-size: 18px; }
   table { border-collapse: collapse; width: 100%; background: #fff; font-size: 14px; }
@@ -29,7 +37,13 @@
 </style>
 </head>
 <body>
-<header><a href="{{ url_for('main.index') }}">Subcontractor Insurance and License Tracker</a></header>
+<header>
+  <a class="title" href="{{ url_for('main.index') }}">Subcontractor Insurance and License Tracker</a>
+  <nav>
+    <a href="{{ url_for('main.index') }}" class="{{ 'active' if tab == 'home' }}">Add a document and coverage</a>
+    <a href="{{ url_for('main.documents') }}" class="{{ 'active' if tab == 'documents' }}">All documentation</a>
+  </nav>
+</header>
 <main>
   {% for category, message in get_flashed_messages(with_categories=true) %}
     <div class="msg {{ category }}">{{ message }}</div>

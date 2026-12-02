@@ -49,8 +49,13 @@ def compare(key, review):
             g = by_type.get(kp["policy_type"], {})
             pt = kp["policy_type"]
             out += [(f"{pt}.carrier", kp["carrier"], g.get("carrier")),
-                    (f"{pt}.policy_number", kp["policy_number"], g.get("number")),
-                    (f"{pt}.coverage_amounts", kp["coverage_amounts"], g.get("coverage_amounts")),
+                    (f"{pt}.policy_number", kp["policy_number"], g.get("number"))]
+            if pt == "general_liability":
+                out += [(f"{pt}.{f}", kp[f], g.get(f))
+                        for f in ["each_occurrence", "general_aggregate", "other_limits"]]
+            else:
+                out.append((f"{pt}.coverage_amounts", kp["coverage_amounts"], g.get("coverage_amounts")))
+            out += [
                     (f"{pt}.effective_date", kp["effective_date"], g.get("effective_date")),
                     (f"{pt}.expiration_date", kp["expiration_date"], g.get("expiration_date"))]
         extra = len(recs) - len(key["policies"])

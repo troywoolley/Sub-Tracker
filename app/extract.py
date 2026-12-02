@@ -33,7 +33,7 @@ class Policy(BaseModel):
     type: str
     insurer: Optional[str]
     number: Optional[str]
-    limits: list[Annotated[str, StringConstraints(pattern=r"^\$[0-9][0-9,]*$")]]
+    limits: list[Annotated[str, StringConstraints(pattern=r"^.*\$[0-9][0-9,]*.*$")]]
     eff: Optional[str]
     exp: Optional[str]
 
@@ -83,7 +83,8 @@ Fill only the section for that kind; the others are null.
 insurance: insured = the named INSURED (not the producer or agency, not the
 certificate holder). One entry in policies per policy: type = type of insurance
 as printed; insurer = that policy's insurance company; number = policy number;
-limits = each dollar amount for that policy, like "$1,000,000"; eff and exp =
+limits = one entry per limit line for that policy, label and amount as printed,
+like "Each Occurrence $1,000,000" or "Med Exp (Any one person) $5,000"; eff and exp =
 effective and expiration dates as printed.
 
 license (business license or certificate of incorporation): name = business it

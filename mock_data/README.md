@@ -18,9 +18,9 @@ plus two files that must be rejected.
 | Subcontractor | Documents | What it tests |
 |---|---|---|
 | Woolley Plumbing LLC | COI (GL + WC), W-9 (EIN, LLC-P), Nashville license | The spec's example; fully covered |
-| Redbud Electric Inc | COI (GL + WC), W-9 photo, certificate of incorporation | Fully covered; W-9 from a photo |
+| Redbud Electric Inc | COI (GL + WC), W-9 photo, certificate of incorporation | Fully covered; W-9 from a photo; GL lists all six limits, so four go to Other limits |
 | Stone Hollow Masonry Inc | COI (GL + WC + auto), W-9, incorporation scan (PNG) | T1 / E2: three policies on one certificate |
-| Bluebird Drywall LLC | COI (GL only), Franklin license photo, W-9 (single-member LLC) | T3: missing workers' comp |
+| Bluebird Drywall LLC | COI (GL only), Franklin license photo, W-9 (single-member LLC) | T3: missing workers' comp; GL has one extra limit (Med Exp) |
 | Cedar Ridge Roofing LLC | 2025 COI (expired 6/30/2026), 2026 renewal scan | T3 expired; T5 / N1 renewal keeps both; no W-9 or license on file |
 | Henry Delgado dba Delgado Painting | W-9 with SSN, Murfreesboro license scan (PNG), letter-style COI photo (HEIC) | SSN labeling; non-standard certificate; HEIC (R2) |
 | Pine Hill HVAC Inc | COI scan with GL expiration blacked out, W-9, incorporation | T4 / N2: blank, flagged date |

@@ -8,10 +8,11 @@ Output:
   mock_data/documents/   20 subcontractor documents, plus a receipt (E4) and a .docx (R2)
   mock_data/answer_key.json
 
-Run:  .venv/bin/python mock_data/make_mock_data.py
+Run:  .venv/bin/python mock_data/make_mock_data.py [output folder]
 """
 import json
 import random
+import sys
 import zipfile
 from pathlib import Path
 
@@ -22,7 +23,8 @@ from PIL import Image, ImageEnhance, ImageFilter
 pillow_heif.register_heif_opener()
 
 HERE = Path(__file__).parent
-DOCS = HERE / "documents"
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE  # another folder, to build without overwriting
+DOCS = OUT / "documents"
 HOLDER = "Sample General Contractor LLC, 500 Commerce Way, Brentwood TN 37027"
 FOOTER = "MOCK DOCUMENT - fictitious names and numbers, made for software testing only."
 
@@ -333,6 +335,28 @@ GL = "Commercial General Liability"
 WC = "Workers Compensation"
 AU = "Automobile Liability"
 GL_LIM = ["Each Occurrence $1,000,000", "General Aggregate $2,000,000"]
+# The full set of GL limits a real certificate lists. Rented premises is "each occurrence"
+# and products-completed ops is an aggregate, but neither is the main limit: both are "other".
+GL_LIM_FULL = ["Each Occurrence $1,000,000", "Rented Prem (Ea occurrence) $100,000",
+               "Med Exp (Any one person) $5,000", "Personal & Adv Injury $1,000,000",
+               "General Aggregate $2,000,000", "Products - Comp/Op Agg $2,000,000"]
+
+
+def gl_key(limits):
+    """Answer key for GL limits, from how the mock lines are written."""
+    occ = agg = None
+    other = []
+    for line in limits:
+        label, amount = line.split("$")[0].strip(), int(line.split("$")[1].split()[0].replace(",", ""))
+        if not label:  # letter style: "$1,000,000 each occurrence"
+            label = line.split(None, 1)[1]
+        if label.lower() in ("each occurrence",):
+            occ = amount
+        elif label.lower() in ("general aggregate", "aggregate"):
+            agg = amount
+        else:
+            other.append(f"{label}: ${amount:,}")
+    return {"each_occurrence": occ, "general_aggregate": agg, "other_limits": "; ".join(other) or None}
 
 
 def build():
@@ -345,7 +369,9 @@ def build():
     def coi_key(d, blackout=()):
         return {"doc_type": "insurance_certificate", "subcontractor_name": d["insured"],
                 "policies": [{"policy_type": p["kind"], "carrier": d["insurers"][p["ltr"]],
-                              "policy_number": p["number"], "coverage_amounts": dollars(p["limits"]),
+                              "policy_number": p["number"],
+                              **(gl_key(p["limits"]) if p["kind"] == "general_liability"
+                                 else {"coverage_amounts": dollars(p["limits"])}),
                               "effective_date": iso(p["eff"]),
                               "expiration_date": None if i in blackout else iso(p["exp"])}
                              for i, p in enumerate(d["policies"])]}
@@ -380,7 +406,7 @@ def build():
     d = coi("04/28/2026", "Harpeth Valley Insurance Group, Franklin TN", "Redbud Electric Inc",
             "418 Mill Creek Rd, Nashville TN 37211",
             {"A": "Cumberland Mutual Casualty Co.", "B": "Tri-State Workers Indemnity Co."},
-            [pol("A", "general_liability", GL, "CGL-4471902", "05/01/2026", "05/01/2027", GL_LIM),
+            [pol("A", "general_liability", GL, "CGL-4471902", "05/01/2026", "05/01/2027", GL_LIM_FULL),
              pol("B", "workers_comp", WC, "WC-88123-26", "05/01/2026", "05/01/2027", ["E.L. Each Accident $500,000"])])
     add("04_redbud_electric_coi.pdf", "clean", draw_coi_table(d), coi_key(d))
     d = {"legal_name": "Redbud Electric Inc", "business_name": None, "class_box": W9_CLASSES[2],
@@ -418,7 +444,8 @@ def build():
     d = coi("08/12/2026", "Brentwood Commercial Insurance, Brentwood TN", "Bluebird Drywall LLC",
             "2310 Nolensville Pike, Nashville TN 37211",
             {"A": "Brentwood Specialty Insurance Co."},
-            [pol("A", "general_liability", GL, "BSI-GL-60231", "08/15/2026", "08/15/2027", GL_LIM)],
+            [pol("A", "general_liability", GL, "BSI-GL-60231", "08/15/2026", "08/15/2027",
+                 GL_LIM + ["Med Exp (Any one person) $10,000"])],
             rep="K. Whitfield")
     add("10_bluebird_drywall_coi_gl_only.pdf", "clean", draw_coi_table(d), coi_key(d))
     d = {"authority": "City of Franklin", "office": "Revenue Office", "title": "Business License",
@@ -530,7 +557,7 @@ def main():
         key.append({"file": fname, "kind": kind, **k})
     write_docx(DOCS / "22_subcontractor_notes.docx")
     key.append({"file": "22_subcontractor_notes.docx", "kind": "clean", "doc_type": "unsupported_file_type"})
-    (HERE / "answer_key.json").write_text(json.dumps(key, indent=2) + "\n")
+    (OUT / "answer_key.json").write_text(json.dumps(key, indent=2) + "\n")
     print(f"wrote {len(key)} files to {DOCS}")
 
 

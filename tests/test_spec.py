@@ -22,6 +22,9 @@ def test_t1_multi_policy_certificate(app, client):
     assert by_type["workers_comp"]["expiration_date"] == "2027-09-01"
     assert by_type["auto"]["expiration_date"] == "2027-06-30"
     assert len({r["number"] for r in recs}) == 3
+    gl = rows(app, "SELECT each_occurrence, general_aggregate, other_limits FROM records "
+                   "WHERE record_type = 'general_liability'")
+    assert gl == [{"each_occurrence": 2000000, "general_aggregate": 4000000, "other_limits": None}]
 
 
 def test_t2_cancel_edit_and_restart(app, client):
@@ -47,7 +50,7 @@ def test_t2_cancel_edit_and_restart(app, client):
     # (c) Close the app completely and reopen it in a new process: the record is still there.
     code = (f"import sys; sys.path.insert(0, {str(ROOT)!r}); from app import create_app; "
             f"c = create_app(data_dir={str(app.config['DATA_DIR'])!r}, extractor=object()).test_client(); "
-            f"print(c.get('/').get_data(as_text=True))")
+            f"print(c.get('/documents').get_data(as_text=True))")
     page = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
     assert "GL-9999" in page
     assert "Woolley Plumbing LLC" in page
@@ -70,7 +73,7 @@ def test_t3_export_statuses_and_calendar_link(app, client):
     assert not find("Bluebird Drywall LLC", "Workers' comp", "current")
 
     # Calendar link for the current GL policy (expires 2027-05-01): 45 days before is 2027-03-17.
-    page = client.get("/").get_data(as_text=True)
+    page = client.get("/documents").get_data(as_text=True)
     links = [l for l in page.split('"') if l.startswith("https://calendar.google.com/")]
     redbud_gl = [l for l in links if "Redbud" in parse_qs(urlparse(l.replace("&amp;", "&")).query)["text"][0]
                  and "General liability" in parse_qs(urlparse(l.replace("&amp;", "&")).query)["text"][0]]
@@ -146,3 +149,59 @@ def test_r2_wrong_file_type_rejected(app, client):
     resp, token = upload(client, "22_subcontractor_notes.docx")
     assert token is None
     assert "only PDF, JPG, PNG, and HEIC" in flashes(client)
+
+
+# ------------------------------------------------------------ updates, Dec 2026
+
+def test_gl_limits_sorted_into_fields(app, client):
+    """GL: each occurrence and general aggregate in their own fields; every other GL limit,
+    including rented premises (each occurrence) and products-completed ops (an aggregate),
+    in Other limits with its label."""
+    upload_and_confirm(client, "04_redbud_electric_coi.pdf")
+    gl = rows(app, "SELECT each_occurrence, general_aggregate, other_limits, coverage_amounts FROM records "
+                   "WHERE record_type = 'general_liability'")[0]
+    assert gl["each_occurrence"] == 1000000
+    assert gl["general_aggregate"] == 2000000
+    other = gl["other_limits"]
+    for part in ["Rented Prem (Ea occurrence): $100,000", "Med Exp (Any one person): $5,000",
+                 "Personal & Adv Injury: $1,000,000", "Products - Comp/Op Agg: $2,000,000"]:
+        assert part in other
+    assert gl["coverage_amounts"] is None
+    wc = rows(app, "SELECT coverage_amounts FROM records WHERE record_type = 'workers_comp'")[0]
+    assert wc["coverage_amounts"] == "[500000]"
+    out = [r for r in export(client) if r["Item"] == "General liability"][0]
+    assert out["Each occurrence"] == "$1,000,000" and out["General aggregate"] == "$2,000,000"
+    assert "Med Exp (Any one person): $5,000" in out["Other limits"]
+
+
+def test_gl_limit_edit_on_review_screen(app, client):
+    _, token = upload(client, "10_bluebird_drywall_coi_gl_only.pdf")
+    form = review_form(client, token).values
+    assert form["r0.each_occurrence"] == "1,000,000"
+    assert form["r0.general_aggregate"] == "2,000,000"
+    assert form["r0.other_limits"] == "Med Exp (Any one person): $10,000"
+    confirm(client, token, {"r0.general_aggregate": "3,000,000"})
+    assert rows(app, "SELECT general_aggregate FROM records")[0]["general_aggregate"] == 3000000
+
+
+def test_tabs_and_documents_page_has_no_missing_rows(app, client):
+    """Home tab: upload and coverage grid. Documents tab: only documents on file.
+    The CSV export keeps the missing rows (R8)."""
+    upload_and_confirm(client, "10_bluebird_drywall_coi_gl_only.pdf")  # no workers' comp
+    home = client.get("/").get_data(as_text=True)
+    assert "Coverage by subcontractor" in home and 'class="missing"' in home
+    assert "All documentation <a" not in home
+    docs = client.get("/documents").get_data(as_text=True)
+    assert "BSI-GL-60231" in docs
+    assert 'class="missing"' not in docs and "nothing on file" not in docs
+    assert 'id="search"' in docs and 'class="sortable"' in docs
+    assert any(r["Status"] == "missing" for r in export(client))
+
+
+def test_gl_limits_unit():
+    from app.normalize import gl_limits
+    assert gl_limits(["$1,000,000 each occurrence", "$2,000,000 aggregate"]) == (1000000, 2000000, None)
+    assert gl_limits(["Each Occurrence $1,000,000", "Damage to Rented Premises (Ea occurrence) $100,000",
+                      "Products - Comp/Op Agg $2,000,000", "General Aggregate $2,000,000"]) == \
+        (1000000, 2000000, "Damage to Rented Premises (Ea occurrence): $100,000; Products - Comp/Op Agg: $2,000,000")
+    assert gl_limits(["$1,000,000", "$2,000,000"]) == (None, None, "$1,000,000; $2,000,000")

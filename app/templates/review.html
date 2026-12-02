@@ -42,7 +42,13 @@
       {{ select(i, 'record_type', 'Policy type', policy_types.items(), rec.record_type) }}
       {{ field(i, 'carrier', 'Insurance carrier', rec.carrier) }}
       {{ field(i, 'number', 'Policy number', rec.number) }}
+      {% if rec.record_type == 'general_liability' %}
+      {{ field(i, 'each_occurrence', 'Each occurrence ($)', rec.each_occurrence | amounts) }}
+      {{ field(i, 'general_aggregate', 'General aggregate ($)', rec.general_aggregate | amounts) }}
+      {{ field(i, 'other_limits', 'Other limits (label: $amount; separate with ;)', rec.other_limits) }}
+      {% else %}
       {{ field(i, 'coverage_amounts', 'Coverage amounts in dollars (separate with ;)', rec.coverage_amounts | amounts) }}
+      {% endif %}
       {{ field(i, 'effective_date', 'Effective date', rec.effective_date, 'date') }}
       {{ field(i, 'expiration_date', 'Expiration date', rec.expiration_date, 'date') }}
     {% elif r.doc_type == 'w9' %}

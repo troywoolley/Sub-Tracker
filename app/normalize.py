@@ -74,6 +74,33 @@ def dollars(lines):
     return out
 
 
+def gl_limits(lines):
+    """GL limit lines as printed -> (each_occurrence, general_aggregate, other_limits).
+
+    Sorted by label, in Python. "Damage to Rented Premises (Ea occurrence)" is not the
+    each-occurrence limit, and "Products - Comp/Op Agg" is not the general aggregate;
+    both go to other_limits with every other labeled limit, as "Label: $amount; ..."."""
+    occ = agg = None
+    other = []
+    for line in lines or []:
+        for m in re.finditer(r"\$\s*([\d,]+)", line):
+            digits = m.group(1).replace(",", "")
+            if not digits:
+                continue
+            amount = int(digits)
+            label = re.sub(r"\$\s*[\d,]+", " ", line)
+            label = re.sub(r"\s+", " ", label).strip(" :-;,")
+            s = label.lower()
+            side = "rent" in s or "premises" in s or "product" in s or "completed" in s
+            if occ is None and "occurrence" in s and not side:
+                occ = amount
+            elif agg is None and "aggregate" in s and not side:
+                agg = amount
+            else:
+                other.append(f"{label}: ${amount:,}" if label else f"${amount:,}")
+    return occ, agg, "; ".join(other) or None
+
+
 def w9_class(checked, llc_class):
     s = (checked or "").lower()
     if not s:
@@ -140,15 +167,23 @@ def to_review(ex, pdf_text=None):
             rec = {"record_type": policy_category(p.type),
                    "carrier": (p.insurer or "").strip() or None,
                    "number": (p.number or "").strip() or None,
-                   "coverage_amounts": dollars(p.limits),
                    "effective_date": parse_date(p.eff),
                    "expiration_date": parse_date(p.exp)}
             check(k + "carrier", p.insurer, rec["carrier"])
             check(k + "number", p.number, rec["number"])
             check(k + "effective_date", p.eff, rec["effective_date"])
             check(k + "expiration_date", p.exp, rec["expiration_date"])
-            if not rec["coverage_amounts"]:
-                flags[k + "coverage_amounts"] = UNREADABLE
+            if rec["record_type"] == "general_liability":
+                occ, agg, other = gl_limits(p.limits)
+                rec.update(each_occurrence=occ, general_aggregate=agg, other_limits=other)
+                if occ is None:
+                    flags[k + "each_occurrence"] = UNREADABLE
+                if agg is None:
+                    flags[k + "general_aggregate"] = UNREADABLE
+            else:
+                rec["coverage_amounts"] = dollars(p.limits)
+                if not rec["coverage_amounts"]:
+                    flags[k + "coverage_amounts"] = UNREADABLE
             records.append(rec)
         if not records:
             flags["records"] = "No policies could be read on this certificate."

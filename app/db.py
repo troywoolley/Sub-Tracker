@@ -31,6 +31,9 @@ CREATE TABLE IF NOT EXISTS records (
     carrier             TEXT,
     issuing_authority   TEXT,
     coverage_amounts    TEXT,
+    each_occurrence     INTEGER,
+    general_aggregate   INTEGER,
+    other_limits        TEXT,
     effective_date      TEXT,
     expiration_date     TEXT,
     legal_name          TEXT,
@@ -43,6 +46,7 @@ CREATE TABLE IF NOT EXISTS records (
 """
 
 RECORD_FIELDS = ["record_type", "number", "carrier", "issuing_authority", "coverage_amounts",
+                 "each_occurrence", "general_aggregate", "other_limits",
                  "effective_date", "expiration_date", "legal_name", "business_name",
                  "tax_classification", "tax_id", "tax_id_type", "signature_date"]
 
@@ -52,6 +56,12 @@ def connect(path):
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
     con.executescript(SCHEMA)
+    # Databases made before the GL limit fields existed: add the columns.
+    have = {r["name"] for r in con.execute("PRAGMA table_info(records)")}
+    for col, kind in [("each_occurrence", "INTEGER"), ("general_aggregate", "INTEGER"),
+                      ("other_limits", "TEXT")]:
+        if col not in have:
+            con.execute(f"ALTER TABLE records ADD COLUMN {col} {kind}")
     return con
 
 

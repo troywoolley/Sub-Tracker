@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}All documentation - Sub Tracker{% endblock %}
+{% macro money(v) %}{% if v is not none %}${{ "{:,}".format(v) }}{% endif %}{% endmacro %}
+{% block body %}
+<h2>All documentation <a href="{{ url_for('main.export') }}" style="font-size:14px; font-weight:normal; margin-left:12px">Export summary (CSV)</a></h2>
+{% if rows %}
+<p>
+  <input type="search" id="search" placeholder="Search by subcontractor" autocomplete="off">
+  <span class="muted" id="count"></span>
+</p>
+<table id="docs">
+  <thead>
+  <tr>
+    <th class="sortable" data-type="text">Subcontractor <span class="arrow"></span></th>
+    <th class="sortable" data-type="text">Status <span class="arrow"></span></th>
+    <th class="sortable" data-type="text">Item <span class="arrow"></span></th>
+    <th class="sortable" data-type="text">Number <span class="arrow"></span></th>
+    <th class="sortable" data-type="text">Carrier or issuer <span class="arrow"></span></th>
+    <th class="sortable" data-type="number">Coverage <span class="arrow"></span></th>
+    <th class="sortable" data-type="text">Effective <span class="arrow"></span></th>
+    <th class="sortable" data-type="text">Expires <span class="arrow"></span></th>
+    <th class="sortable" data-type="text">Reminder <span class="arrow"></span></th>
+    <th class="sortable" data-type="text">Source <span class="arrow"></span></th>
+  </tr>
+  </thead>
+  <tbody>
+  {% for row in rows %}
+  {% set r = row.record %}
+  {% set first_amount = r.each_occurrence if r.each_occurrence is not none else (r.coverage_amounts[0] if r.coverage_amounts else '') %}
+  <tr data-sub="{{ row.subcontractor | lower }}">
+    <td>{{ row.subcontractor }}</td>
+    <td class="{{ row.status | replace(' ', '-') }}">{{ row.status }}</td>
+    <td>{{ row.item }}</td>
+    <td>{% if r.record_type == 'w9' %}{{ r.tax_id_type or '' }} {% if r.tax_id %}ending {{ r.tax_id[-4:] }}{% endif %}{% else %}{{ r.number or '' }}{% endif %}</td>
+    <td>{% if r.record_type == 'w9' %}{{ r.tax_classification or '' }}{% else %}{{ r.carrier or r.issuing_authority or '' }}{% endif %}</td>
+    <td data-sort="{{ first_amount }}">
+      {%- if r.record_type == 'general_liability' and (r.each_occurrence is not none or r.general_aggregate is not none or r.other_limits) -%}
+        Each occurrence: {{ money(r.each_occurrence) }}<br>General aggregate: {{ money(r.general_aggregate) }}
+        {%- if r.other_limits %}<br><span class="muted">Other: {{ r.other_limits }}</span>{% endif %}
+      {%- else -%}
+        {% for a in r.coverage_amounts %}{{ money(a) }}{% if not loop.last %}<br>{% endif %}{% endfor %}
+      {%- endif -%}
+    </td>
+    <td>{{ r.effective_date or r.signature_date or '' }}</td>
+    <td>{{ r.expiration_date or '' }}</td>
+    <td data-sort="{{ row.reminder_date if row.calendar_link else '' }}">{% if row.calendar_link %}<a href="{{ row.calendar_link }}" target="_blank" rel="noopener">Add {{ row.reminder_date }} to Google Calendar</a>{% endif %}</td>
+    <td><a href="{{ url_for('main.source', doc_id=r.document_id) }}" target="_blank">{{ r.original_name }}</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted">Click a column heading to sort; click again to reverse. Missing items show under Coverage by subcontractor on the first tab.</p>
+
+<script>
+(function () {
+  var table = document.getElementById("docs");
+  var body = table.tBodies[0];
+  var rows = Array.prototype.slice.call(body.rows);
+  var search = document.getElementById("search");
+  var count = document.getElementById("count");
+  var sortCol = -1, asc = true;
+
+  function key(row, col, type) {
+    var cell = row.cells[col];
+    var v = cell.hasAttribute("data-sort") ? cell.getAttribute("data-sort") : cell.textContent.trim();
+    if (type === "number") return v === "" ? null : Number(v);
+    return v.toLowerCase();
+  }
+
+  function sortBy(col, type) {
+    asc = (col === sortCol) ? !asc : true;
+    sortCol = col;
+    rows.sort(function (a, b) {
+      var x = key(a, col, type), y = key(b, col, type);
+      // blanks always go last, whichever way the column is sorted
+      if (x === null || x === "") return (y === null || y === "") ? 0 : 1;
+      if (y === null || y === "") return -1;
+      var c = x < y ? -1 : (x > y ? 1 : 0);
+      return asc ? c : -c;
+    });
+    rows.forEach(function (r) { body.appendChild(r); });
+    Array.prototype.forEach.call(table.tHead.rows[0].cells, function (th, i) {
+      th.querySelector(".arrow").innerHTML = i === col ? (asc ? "&#9650;" : "&#9660;") : "";
+    });
+  }
+
+  Array.prototype.forEach.call(table.tHead.rows[0].cells, function (th, i) {
+    th.addEventListener("click", function () { sortBy(i, th.getAttribute("data-type")); });
+  });
+
+  function filter() {
+    var q = search.value.trim().toLowerCase();
+    var shown = 0;
+    rows.forEach(function (r) {
+      var match = !q || r.getAttribute("data-sub").indexOf(q) !== -1;
+      r.style.display = match ? "" : "none";
+      if (match) shown++;
+    });
+    count.textContent = q ? "Showing " + shown + " of " + rows.length : "";
+  }
+  search.addEventListener("input", filter);
+})();
+</script>
+{% else %}
+<p class="muted">No documents yet. Add one on the first tab.</p>
+{% endif %}
+{% endblock %}

@@ -106,8 +106,8 @@ def requirement_grid(rows):
     return grid
 
 
-EXPORT_COLUMNS = ["Subcontractor", "Status", "Item", "Number", "Carrier or issuer", "Coverage",
-                  "Effective", "Expires", "Reminder date", "Source document", "Note"]
+EXPORT_COLUMNS = ["Subcontractor", "Status", "Item", "Number", "Carrier or issuer",
+                  "Each occurrence", "General aggregate", "Other limits", "Coverage", "Effective", "Expires", "Reminder date", "Source document", "Note"]
 
 
 def export_csv(rows):
@@ -120,6 +120,9 @@ def export_csv(rows):
             row["subcontractor"], row["status"], row["item"],
             r.get("number") or (r.get("tax_id_type") or ""),
             r.get("carrier") or r.get("issuing_authority") or "",
+            f"${r['each_occurrence']:,}" if r.get("each_occurrence") is not None else "",
+            f"${r['general_aggregate']:,}" if r.get("general_aggregate") is not None else "",
+            r.get("other_limits") or "",
             "; ".join(f"${a:,}" for a in r.get("coverage_amounts") or []),
             r.get("effective_date") or r.get("signature_date") or "",
             r.get("expiration_date") or "",

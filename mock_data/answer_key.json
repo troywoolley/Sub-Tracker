@@ -9,10 +9,9 @@
         "policy_type": "general_liability",
         "carrier": "Cumberland Mutual Casualty Co.",
         "policy_number": "GL-1234",
-        "coverage_amounts": [
-          1000000,
-          2000000
-        ],
+        "each_occurrence": 1000000,
+        "general_aggregate": 2000000,
+        "other_limits": null,
         "effective_date": "2026-03-01",
         "expiration_date": "2027-03-01"
       },
@@ -60,10 +59,9 @@
         "policy_type": "general_liability",
         "carrier": "Cumberland Mutual Casualty Co.",
         "policy_number": "CGL-4471902",
-        "coverage_amounts": [
-          1000000,
-          2000000
-        ],
+        "each_occurrence": 1000000,
+        "general_aggregate": 2000000,
+        "other_limits": "Rented Prem (Ea occurrence): $100,000; Med Exp (Any one person): $5,000; Personal & Adv Injury: $1,000,000; Products - Comp/Op Agg: $2,000,000",
         "effective_date": "2026-05-01",
         "expiration_date": "2027-05-01"
       },
@@ -111,10 +109,9 @@
         "policy_type": "general_liability",
         "carrier": "Highland Plains Insurance Co.",
         "policy_number": "HPG-2209-551",
-        "coverage_amounts": [
-          2000000,
-          4000000
-        ],
+        "each_occurrence": 2000000,
+        "general_aggregate": 4000000,
+        "other_limits": null,
         "effective_date": "2026-06-30",
         "expiration_date": "2027-06-30"
       },
@@ -172,10 +169,9 @@
         "policy_type": "general_liability",
         "carrier": "Brentwood Specialty Insurance Co.",
         "policy_number": "BSI-GL-60231",
-        "coverage_amounts": [
-          1000000,
-          2000000
-        ],
+        "each_occurrence": 1000000,
+        "general_aggregate": 2000000,
+        "other_limits": "Med Exp (Any one person): $10,000",
         "effective_date": "2026-08-15",
         "expiration_date": "2027-08-15"
       }
@@ -213,10 +209,9 @@
         "policy_type": "general_liability",
         "carrier": "Middle Tennessee Builders Mutual",
         "policy_number": "MTB-GL-25-118",
-        "coverage_amounts": [
-          1000000,
-          2000000
-        ],
+        "each_occurrence": 1000000,
+        "general_aggregate": 2000000,
+        "other_limits": null,
         "effective_date": "2025-06-30",
         "expiration_date": "2026-06-30"
       },
@@ -242,10 +237,9 @@
         "policy_type": "general_liability",
         "carrier": "Middle Tennessee Builders Mutual",
         "policy_number": "MTB-GL-26-204",
-        "coverage_amounts": [
-          1000000,
-          2000000
-        ],
+        "each_occurrence": 1000000,
+        "general_aggregate": 2000000,
+        "other_limits": null,
         "effective_date": "2026-06-30",
         "expiration_date": "2027-06-30"
       },
@@ -293,10 +287,9 @@
         "policy_type": "general_liability",
         "carrier": "Stones River Casualty Co.",
         "policy_number": "RIA-30418-GL",
-        "coverage_amounts": [
-          1000000,
-          2000000
-        ],
+        "each_occurrence": 1000000,
+        "general_aggregate": 2000000,
+        "other_limits": null,
         "effective_date": "2026-04-01",
         "expiration_date": "2027-04-01"
       },
@@ -322,10 +315,9 @@
         "policy_type": "general_liability",
         "carrier": "Cumberland Mutual Casualty Co.",
         "policy_number": "PHH-GL-77310",
-        "coverage_amounts": [
-          1000000,
-          2000000
-        ],
+        "each_occurrence": 1000000,
+        "general_aggregate": 2000000,
+        "other_limits": null,
         "effective_date": "2026-10-01",
         "expiration_date": null
       },

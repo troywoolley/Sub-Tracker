@@ -1,4 +1,5 @@
-"""Pages: home (upload, status, records, export), review, source documents."""
+"""Pages: home (upload, coverage by subcontractor), all documentation (records, export),
+review, source documents."""
 import hashlib
 import io
 import re
@@ -20,8 +21,12 @@ bp = Blueprint("main", __name__)
 
 @bp.app_template_filter("amounts")
 def amounts_filter(values):
-    """[1000000, 2000000] -> '1,000,000; 2,000,000' for the review form."""
-    return "; ".join(f"{int(v):,}" for v in values or [])
+    """[1000000, 2000000] -> '1,000,000; 2,000,000' for the review form. One number -> '1,000,000'."""
+    if values is None:
+        return ""
+    if isinstance(values, int):
+        return f"{values:,}"
+    return "; ".join(f"{int(v):,}" for v in values)
 
 
 def con():
@@ -38,9 +43,19 @@ def pending():
 def index():
     c = con()
     rows = summary(db.all_records(c), db.subcontractor_names(c), today_for(current_app))
-    return render_template("index.html", rows=rows, grid=requirement_grid(rows),
+    return render_template("index.html", tab="home", grid=requirement_grid(rows),
                            requirements=[label for label, _ in REQUIREMENTS],
                            allowed=", ".join(sorted(ALLOWED_SUFFIXES)))
+
+
+@bp.get("/documents")
+def documents():
+    """Only documents on file. What's missing shows in the coverage grid on the home page;
+    the CSV export still lists it (R8)."""
+    c = con()
+    rows = summary(db.all_records(c), db.subcontractor_names(c), today_for(current_app))
+    return render_template("documents.html", tab="documents",
+                           rows=[r for r in rows if r["record"] is not None])
 
 
 @bp.get("/export.csv")
@@ -166,8 +181,12 @@ def read_record_form(form, i, default_type):
         return v or None
     rec = {"record_type": val("record_type") or default_type}
     for name in ["number", "carrier", "issuing_authority", "effective_date", "expiration_date",
-                 "legal_name", "business_name", "tax_classification", "tax_id", "tax_id_type", "signature_date"]:
+                 "legal_name", "business_name", "tax_classification", "tax_id", "tax_id_type", "signature_date",
+                 "other_limits"]:
         rec[name] = val(name)
+    for name in ["each_occurrence", "general_aggregate"]:
+        digits = re.sub(r"\D", "", val(name) or "")
+        rec[name] = int(digits) if digits else None
     amounts = val("coverage_amounts")
     if amounts is not None or f"r{i}.coverage_amounts" in form:
         rec["coverage_amounts"] = [int(a.replace(",", "")) for a in re.findall(r"\d[\d,]*", amounts or "")]
