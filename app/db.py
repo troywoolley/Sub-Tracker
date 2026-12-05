@@ -3,7 +3,9 @@
 subcontractors  one row per subcontractor
 documents       one row per uploaded file, with its SHA-256 (E3) and stored path (R10)
 records         one row per policy, license, certificate, or W-9 read from a document.
-                Renewals add new rows; nothing is overwritten (N1).
+                Renewals add new rows; nothing is overwritten (N1). The user can archive
+                a record (hidden, kept, restorable) or delete it. A document and its stored
+                file are deleted only when its last record is.
 """
 import json
 import sqlite3
@@ -41,7 +43,8 @@ CREATE TABLE IF NOT EXISTS records (
     tax_classification  TEXT,
     tax_id              TEXT,
     tax_id_type         TEXT,
-    signature_date      TEXT
+    signature_date      TEXT,
+    archived            INTEGER NOT NULL DEFAULT 0
 );
 """
 
@@ -59,7 +62,7 @@ def connect(path):
     # Databases made before the GL limit fields existed: add the columns.
     have = {r["name"] for r in con.execute("PRAGMA table_info(records)")}
     for col, kind in [("each_occurrence", "INTEGER"), ("general_aggregate", "INTEGER"),
-                      ("other_limits", "TEXT")]:
+                      ("other_limits", "TEXT"), ("archived", "INTEGER NOT NULL DEFAULT 0")]:
         if col not in have:
             con.execute(f"ALTER TABLE records ADD COLUMN {col} {kind}")
     return con
@@ -106,6 +109,39 @@ def all_records(con):
         d["coverage_amounts"] = json.loads(d["coverage_amounts"]) if d["coverage_amounts"] else []
         out.append(d)
     return out
+
+
+def set_archived(con, record_id, archived):
+    with con:
+        con.execute("UPDATE records SET archived = ? WHERE id = ?", (1 if archived else 0, record_id))
+
+
+def delete_record(con, record_id):
+    """Delete one record. If it was its document's last record, delete the document row too
+    and return its stored file name so the caller can remove the file; otherwise None."""
+    with con:
+        row = con.execute("SELECT document_id FROM records WHERE id = ?", (record_id,)).fetchone()
+        if row is None:
+            return None
+        con.execute("DELETE FROM records WHERE id = ?", (record_id,))
+        left = con.execute("SELECT COUNT(*) FROM records WHERE document_id = ?", (row["document_id"],)).fetchone()[0]
+        if left:
+            return None
+        doc = con.execute("SELECT stored_name, subcontractor_id FROM documents WHERE id = ?",
+                          (row["document_id"],)).fetchone()
+        con.execute("DELETE FROM documents WHERE id = ?", (row["document_id"],))
+        # A subcontractor with nothing left on file drops off the coverage grid.
+        con.execute("DELETE FROM subcontractors WHERE id = ? AND NOT EXISTS "
+                    "(SELECT 1 FROM documents WHERE subcontractor_id = ?)",
+                    (doc["subcontractor_id"], doc["subcontractor_id"]))
+        return doc["stored_name"]
+
+
+def all_archived(con, document_id):
+    """True if every record from this document is archived."""
+    n, archived = con.execute("SELECT COUNT(*), COALESCE(SUM(archived), 0) FROM records WHERE document_id = ?",
+                              (document_id,)).fetchone()
+    return n > 0 and n == archived
 
 
 def get_document(con, doc_id):

@@ -7,7 +7,13 @@
 <p>
   <input type="search" id="search" placeholder="Search by subcontractor" autocomplete="off">
   <span class="muted" id="count"></span>
+  {% if show_archived %}
+    <a href="{{ url_for('main.documents') }}" style="margin-left:16px">Hide archived</a>
+  {% elif archived_count %}
+    <a href="{{ url_for('main.documents', archived=1) }}" style="margin-left:16px">Show archived ({{ archived_count }})</a>
+  {% endif %}
 </p>
+<div style="overflow-x:auto">
 <table id="docs">
   <thead>
   <tr>
@@ -21,13 +27,14 @@
     <th class="sortable" data-type="text">Expires <span class="arrow"></span></th>
     <th class="sortable" data-type="text">Reminder <span class="arrow"></span></th>
     <th class="sortable" data-type="text">Source <span class="arrow"></span></th>
+    <th></th>
   </tr>
   </thead>
   <tbody>
   {% for row in rows %}
   {% set r = row.record %}
   {% set first_amount = r.each_occurrence if r.each_occurrence is not none else (r.coverage_amounts[0] if r.coverage_amounts else '') %}
-  <tr data-sub="{{ row.subcontractor | lower }}">
+  <tr data-sub="{{ row.subcontractor | lower }}"{% if row.status == 'archived' %} class="archived-row"{% endif %}>
     <td>{{ row.subcontractor }}</td>
     <td class="{{ row.status | replace(' ', '-') }}">{{ row.status }}</td>
     <td>{{ row.item }}</td>
@@ -45,10 +52,23 @@
     <td>{{ r.expiration_date or '' }}</td>
     <td data-sort="{{ row.reminder_date if row.calendar_link else '' }}">{% if row.calendar_link %}<a href="{{ row.calendar_link }}" target="_blank" rel="noopener">Add {{ row.reminder_date }} to Google Calendar</a>{% endif %}</td>
     <td><a href="{{ url_for('main.source', doc_id=r.document_id) }}" target="_blank">{{ r.original_name }}</a></td>
+    <td class="actions">
+      {% if row.status == 'archived' %}
+      <form method="post" action="{{ url_for('main.restore_record', record_id=r.id) }}">
+        <input type="hidden" name="archived" value="{{ '1' if show_archived }}"><button type="submit">Restore</button></form>
+      {% else %}
+      <form method="post" action="{{ url_for('main.archive_record', record_id=r.id) }}">
+        <input type="hidden" name="archived" value="{{ '1' if show_archived }}"><button type="submit">Archive</button></form>
+      {% endif %}
+      <form method="post" action="{{ url_for('main.delete_record', record_id=r.id) }}"
+            onsubmit='return confirm({{ ("Delete " ~ row.item ~ " for " ~ row.subcontractor ~ " for good? This cannot be undone. Archive it instead if you may need it later.") | tojson }});'>
+        <input type="hidden" name="archived" value="{{ '1' if show_archived }}"><button type="submit" class="danger">Delete</button></form>
+    </td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
+</div>
 <p class="muted">Click a column heading to sort; click again to reverse. Missing items show under Coverage by subcontractor on the first tab.</p>
 
 <script>
@@ -80,12 +100,14 @@
     });
     rows.forEach(function (r) { body.appendChild(r); });
     Array.prototype.forEach.call(table.tHead.rows[0].cells, function (th, i) {
-      th.querySelector(".arrow").innerHTML = i === col ? (asc ? "&#9650;" : "&#9660;") : "";
+      var arrow = th.querySelector(".arrow");
+      if (arrow) arrow.innerHTML = i === col ? (asc ? "&#9650;" : "&#9660;") : "";
     });
   }
 
   Array.prototype.forEach.call(table.tHead.rows[0].cells, function (th, i) {
-    th.addEventListener("click", function () { sortBy(i, th.getAttribute("data-type")); });
+    if (th.classList.contains("sortable"))
+      th.addEventListener("click", function () { sortBy(i, th.getAttribute("data-type")); });
   });
 
   function filter() {
@@ -103,5 +125,6 @@
 </script>
 {% else %}
 <p class="muted">No documents yet. Add one on the first tab.</p>
+{% if archived_count %}<p><a href="{{ url_for('main.documents', archived=1) }}">Show archived ({{ archived_count }})</a></p>{% endif %}
 {% endif %}
 {% endblock %}

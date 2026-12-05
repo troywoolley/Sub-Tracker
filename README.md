@@ -32,6 +32,10 @@ Demo video: (link to come)
 - The **All documentation** tab lists every document on file with a link to
   its source and a Google Calendar link 45 days before each expiration. Click a
   column heading to sort; type in the search box to show one subcontractor.
+- Each row has Archive and Delete. Archive hides the record and stops it
+  counting toward coverage, but keeps it; "Show archived" lists archived
+  records with a Restore button. Delete removes a record for good, after a
+  confirm. The uploaded file is deleted with its last record.
 - "Export summary (CSV)" on that tab downloads the current, expired, and
   missing list.
 

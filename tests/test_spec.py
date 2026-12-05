@@ -205,3 +205,56 @@ def test_gl_limits_unit():
                       "Products - Comp/Op Agg $2,000,000", "General Aggregate $2,000,000"]) == \
         (1000000, 2000000, "Damage to Rented Premises (Ea occurrence): $100,000; Products - Comp/Op Agg: $2,000,000")
     assert gl_limits(["$1,000,000", "$2,000,000"]) == (None, None, "$1,000,000; $2,000,000")
+
+
+# ------------------------------------------------------------ archive and delete (update #6)
+
+def record_id(app, record_type):
+    return rows(app, "SELECT id FROM records WHERE record_type = ?", record_type)[0]["id"]
+
+
+def test_archive_hides_record_and_restore_brings_it_back(app, client):
+    upload_and_confirm(client, "04_redbud_electric_coi.pdf")
+    wc = record_id(app, "workers_comp")
+    client.post(f"/records/{wc}/archive")
+
+    def wc_status():
+        return [r["Status"] for r in export(client) if r["Item"] == "Workers' comp"]
+    assert wc_status() == ["missing"]  # archived counts as not on file
+    cell = "<td>WC-88123-26</td>"  # the table cell, not the flash message
+    assert cell not in client.get("/documents").get_data(as_text=True)
+    shown = client.get("/documents?archived=1").get_data(as_text=True)
+    assert cell in shown and "Restore" in shown
+    assert rows(app, "SELECT archived FROM records WHERE id = ?", wc) == [{"archived": 1}]
+
+    client.post(f"/records/{wc}/restore")
+    assert wc_status() == ["current"]
+    assert cell in client.get("/documents").get_data(as_text=True)
+
+
+def test_delete_single_record_keeps_file_until_last_record(app, client):
+    upload_and_confirm(client, "01_woolley_plumbing_coi.pdf")
+    doc_dir = app.config["DOC_DIR"]
+    assert len(list(doc_dir.iterdir())) == 1
+
+    client.post(f"/records/{record_id(app, 'general_liability')}/delete")
+    assert [r["record_type"] for r in rows(app, "SELECT record_type FROM records")] == ["workers_comp"]
+    assert len(list(doc_dir.iterdir())) == 1  # the workers' comp record still uses the file
+    _, token = upload(client, "01_woolley_plumbing_coi.pdf")
+    assert token is None  # still a duplicate
+
+    client.post(f"/records/{record_id(app, 'workers_comp')}/delete")
+    assert rows(app, "SELECT * FROM records") == []
+    assert rows(app, "SELECT * FROM documents") == []
+    assert rows(app, "SELECT * FROM subcontractors") == []
+    assert list(doc_dir.iterdir()) == []
+    _, token = upload(client, "01_woolley_plumbing_coi.pdf")
+    assert token  # can be uploaded again
+
+
+def test_archived_file_is_still_a_duplicate(app, client):
+    upload_and_confirm(client, "03_woolley_plumbing_license.pdf")
+    client.post(f"/records/{record_id(app, 'business_license')}/archive")
+    _, token = upload(client, "03_woolley_plumbing_license.pdf")
+    assert token is None
+    assert "Its records are archived" in flashes(client)

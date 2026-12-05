@@ -26,7 +26,12 @@
   .msg.info { background: #e8f4fd; border: 1px solid #a0c4e0; }
   .current { color: #17692b; font-weight: 600; }
   .expired, .missing { color: #b00020; font-weight: 600; }
-  .replaced { color: #777; }
+  .replaced, .archived { color: #777; }
+  tr.archived-row td { background: #f3f3f3; color: #777; }
+  td.actions { white-space: nowrap; }
+  td.actions form { display: inline; }
+  td.actions button { padding: 3px 8px; font-size: 12px; }
+  button.danger { color: #b00020; }
   .no-expiration-date { color: #a15c00; font-weight: 600; }
   .flag input, .flag select { background: #fff6cc; border: 2px solid #e0a800; }
   .flag-note { color: #8a6100; font-size: 12px; }

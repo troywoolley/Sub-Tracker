@@ -39,10 +39,16 @@ def pending():
 
 # ------------------------------------------------------------------ home
 
+def active_rows(c):
+    """Status rows built from records that aren't archived. Archived records count as not on file."""
+    recs = [r for r in db.all_records(c) if not r["archived"]]
+    return summary(recs, db.subcontractor_names(c), today_for(current_app))
+
+
 @bp.get("/")
 def index():
     c = con()
-    rows = summary(db.all_records(c), db.subcontractor_names(c), today_for(current_app))
+    rows = active_rows(c)
     return render_template("index.html", tab="home", grid=requirement_grid(rows),
                            requirements=[label for label, _ in REQUIREMENTS],
                            allowed=", ".join(sorted(ALLOWED_SUFFIXES)))
@@ -53,15 +59,66 @@ def documents():
     """Only documents on file. What's missing shows in the coverage grid on the home page;
     the CSV export still lists it (R8)."""
     c = con()
-    rows = summary(db.all_records(c), db.subcontractor_names(c), today_for(current_app))
-    return render_template("documents.html", tab="documents",
-                           rows=[r for r in rows if r["record"] is not None])
+    rows = [r for r in active_rows(c) if r["record"] is not None]
+    archived = [r for r in db.all_records(c) if r["archived"]]
+    show_archived = request.args.get("archived") == "1"
+    if show_archived:
+        rows += [{"subcontractor": r["subcontractor"], "status": "archived",
+                  "item": RECORD_LABELS.get(r["record_type"], r["record_type"]), "record": r,
+                  "reminder_date": None, "calendar_link": None} for r in archived]
+        rows.sort(key=lambda row: row["subcontractor"].lower())
+    return render_template("documents.html", tab="documents", rows=rows,
+                           show_archived=show_archived, archived_count=len(archived))
+
+
+# ------------------------------------------------------------------ archive, restore, delete
+
+def back_to_documents():
+    return redirect(url_for("main.documents", archived=request.form.get("archived") or None))
+
+
+def record_label(c, record_id):
+    r = c.execute("SELECT r.record_type, r.number, s.name FROM records r JOIN subcontractors s "
+                  "ON s.id = r.subcontractor_id WHERE r.id = ?", (record_id,)).fetchone() or abort(404)
+    label = RECORD_LABELS.get(r["record_type"], r["record_type"])
+    return f"{r['name']} - {label}" + (f" {r['number']}" if r["number"] and r["record_type"] != "w9" else "")
+
+
+@bp.post("/records/<int:record_id>/archive")
+def archive_record(record_id):
+    c = con()
+    label = record_label(c, record_id)
+    db.set_archived(c, record_id, True)
+    flash(f"Archived {label}. It no longer counts toward coverage. Use Show archived to restore it.", "info")
+    return back_to_documents()
+
+
+@bp.post("/records/<int:record_id>/restore")
+def restore_record(record_id):
+    c = con()
+    label = record_label(c, record_id)
+    db.set_archived(c, record_id, False)
+    flash(f"Restored {label}.", "info")
+    return back_to_documents()
+
+
+@bp.post("/records/<int:record_id>/delete")
+def delete_record(record_id):
+    c = con()
+    label = record_label(c, record_id)
+    stored = db.delete_record(c, record_id)
+    if stored:
+        (current_app.config["DOC_DIR"] / stored).unlink(missing_ok=True)
+        flash(f"Deleted {label} and its source file (it was the file's last record).", "info")
+    else:
+        flash(f"Deleted {label}. Its source file is kept for the other records from it.", "info")
+    return back_to_documents()
 
 
 @bp.get("/export.csv")
 def export():
     c = con()
-    rows = summary(db.all_records(c), db.subcontractor_names(c), today_for(current_app))
+    rows = active_rows(c)
     name = f"subcontractor-status-{today_for(current_app).isoformat()}.csv"
     return Response(export_csv(rows), mimetype="text/csv",
                     headers={"Content-Disposition": f"attachment; filename={name}"})
@@ -81,10 +138,13 @@ def upload():
         return redirect(url_for("main.index"))
     data = f.read()
     sha = hashlib.sha256(data).hexdigest()
-    existing = db.find_document_by_hash(con(), sha)
+    c = con()
+    existing = db.find_document_by_hash(c, sha)
     if existing or any(p["sha"] == sha for p in pending().values()):  # E3
         when = f" on {existing['uploaded_at']}" if existing else ""
-        flash(f"{f.filename} was not added: this exact file was already uploaded{when}.", "error")
+        hint = (" Its records are archived; restore them under Show archived on the All documentation tab."
+                if existing and db.all_archived(c, existing["id"]) else "")
+        flash(f"{f.filename} was not added: this exact file was already uploaded{when}.{hint}", "error")
         return redirect(url_for("main.index"))
 
     token = secrets.token_urlsafe(12)
